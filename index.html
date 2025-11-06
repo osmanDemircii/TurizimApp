@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eko-Turizm ve Doğa İzleme Platformu</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+
+    
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+                <h1>Eko-Turizm Platformu</h1>
+            </div>
+            
+            <!-- Arama Bölgesi -->
+            <div class="search-container">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    class="search-input" 
+                    placeholder="Koordinat veya yer adı ara (örn: 37.5453, 29.6533)"
+                />
+                <button id="clearSearch" class="clear-btn" style="display: none;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+                <button id="searchBtn" class="search-btn">
+                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="m21 21-4.35-4.35"></path>
+                    </svg>
+                    <span>Ara</span>
+                </button>
+            </div>
+
+            <div class="nav-actions">
+                <button class="login-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    <span>Giriş</span>
+                </button>
+                <button class="menu-btn" id="menuBtn">
+                    <svg id="menuIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div class="mobile-menu" id="mobileMenu" style="display: none;">
+            <div class="mobile-search">
+                <input 
+                    type="text" 
+                    id="mobileSearchInput" 
+                    class="search-input" 
+                    placeholder="Koordinat ara..."
+                />
+                <button id="mobileSearchBtn" class="search-btn">
+                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="m21 21-4.35-4.35"></path>
+                    </svg>
+                    <span>Ara</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Map Section -->
+        <div class="map-section">
+            <div id="map" class="map-container"></div>
+            <div class="map-legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #10b981;"></div>
+                    <span>Uygun (0-40%)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #f59e0b;"></div>
+                    <span>Orta (41-70%)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ef4444;"></div>
+                    <span>Yoğun (71-100%)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instructions -->
+        <div id="instructions" class="instructions">
+            <svg class="instruction-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+            <h3>Haritaya Tıklayın veya Arama Yapın</h3>
+            <p>Haritada bir noktaya tıklayarak o bölgenin bilgilerini öğrenin</p>
+            <p class="instruction-note">📍 Tıkladığınız konumun adı Nominatim API ile bulunacak</p>
+            <p class="instruction-note">📚 Wikipedia açıklaması otomatik yüklenecek</p>
+        </div>
+
+        <!-- Location Details -->
+        <div id="locationDetails" class="location-details" style="display: none;">
+            <div class="details-header">
+                <h2>Seçili Bölge Detayları</h2>
+                <button id="closeDetails" class="close-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                    <span>Kapat</span>
+                </button>
+            </div>
+
+            <div class="details-grid">
+                <!-- Box 1: Location Info -->
+                <div class="detail-card">
+                    <div class="card-image" id="locationImage">
+                        <div class="image-placeholder">📍</div>
+                    </div>
+                    <div class="card-content">
+                        <h3 id="locationName">Yükleniyor...</h3>
+                        <div class="coordinates" id="locationCoords"></div>
+                        
+                        <div class="wiki-description" id="wikiDescription">
+                            <div class="loading-spinner"></div>
+                        </div>
+                        
+                        <div class="occupancy-info">
+                            <svg class="occupancy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="9" cy="7" r="4"></circle>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                            </svg>
+                            <div>
+                                <p class="occupancy-label">Doluluk Oranı</p>
+                                <p class="occupancy-value" id="occupancyValue">--%</p>
+                                <p class="occupancy-status" id="occupancyStatus">Hesaplanıyor...</p>
+                            </div>
+                        </div>
+                        
+                        <div class="occupancy-bar">
+                            <div class="occupancy-progress" id="occupancyProgress"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Box 2: Weather -->
+                <div class="detail-card">
+                    <h3>Hava Durumu</h3>
+                    <div class="weather-content">
+                        <div class="weather-icon" id="weatherIcon">☀️</div>
+                        <p class="weather-temp" id="weatherTemp">--°C</p>
+                        <p class="weather-condition" id="weatherCondition">Yükleniyor...</p>
+                        
+                        <div class="weather-details">
+                            <div class="weather-detail">
+                                <span>Nem:</span>
+                                <span id="weatherHumidity">--%</span>
+                            </div>
+                            <div class="weather-detail">
+                                <span>Rüzgar:</span>
+                                <span id="weatherWind">-- km/s</span>
+                            </div>
+                            <div class="weather-detail">
+                                <span>Görüş:</span>
+                                <span id="weatherVisibility">-- km</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Box 3: Recommendations -->
+                <div class="detail-card">
+                    <h3>Ziyaret Önerileri</h3>
+                    <div class="recommendations">
+                        <div class="recommendation-item">
+                            <p class="recommendation-label">En Uygun Saat:</p>
+                            <p class="recommendation-value" id="bestTime">08:00 - 10:00</p>
+                        </div>
+                        <div class="recommendation-item">
+                            <p class="recommendation-label">Tahmini Bekleme:</p>
+                            <p class="recommendation-value" id="waitTime">5 dakika</p>
+                        </div>
+                        <div class="info-box">
+                            <p>ℹ️ Veriler tahminidir ve gerçek zamanlı API verilerine, geçmiş istatistiklere dayanmaktadır.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Popular Locations -->
+        <div class="popular-section">
+            <h2>Popüler Destinasyonlar</h2>
+            <div class="popular-grid" id="popularGrid"></div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3>Eko-Turizm Platformu</h3>
+                <p>Sürdürülebilir turizm için akıllı çözümler sunuyoruz.</p>
+            </div>
+            <div class="footer-section">
+                <h3>İletişim</h3>
+                <p>Email: info@ekoturizm.com</p>
+                <p>Tel: +90 123 456 7890</p>
+            </div>
+            <div class="footer-section">
+                <h3>Bizi Takip Edin</h3>
+                <div class="social-links">
+                    <a href="#">Twitter</a>
+                    <a href="#">Instagram</a>
+                    <a href="#">Facebook</a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>© 2025 Eko-Turizm Platformu. Tüm hakları saklıdır. | Sürdürülebilir turizm için teknoloji.</p>
+        </div>
+    </footer>
+
+    <!-- Leaflet JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+    
+    <!-- Custom JS -->
+    <script src="js/app.js"></script>
+</body>
+</html>
